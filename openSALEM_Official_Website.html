@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>openSALEM — Source Engine Mod &amp; Linux Distribution</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        source: {
+                            bg: '#0a0c0e',
+                            card: 'rgba(16, 19, 24, 0.88)',
+                            border: '#262b34',
+                            red: '#ef4444',
+                            crimson: '#dc2626',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Dark base with translucent layering for the Matrix canvas */
+        body {
+            background-color: #080a0c;
+            color: #e5e7eb;
+        }
+
+        /* Full-screen Green Matrix Rain Canvas */
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.38;
+        }
+
+        .glow-card {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .glow-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(239, 68, 68, 0.55);
+            box-shadow: 0 10px 32px -10px rgba(220, 38, 38, 0.28);
+        }
+
+        /* Toast notification animation */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast-enter {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-red-500/30 selection:text-red-200 relative">
+
+    <!-- Green Matrix Digital Rain Background Canvas -->
+    <canvas id="matrix-canvas" aria-hidden="true"></canvas>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 w-full border-b border-[#262b34] bg-[#0a0c0e]/85 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <a href="#" class="flex items-center gap-3 group">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center shadow-lg shadow-red-600/25 group-hover:scale-105 transition-transform">
+                    <!-- Source-inspired Hex/Aperture Emblem -->
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span class="font-extrabold text-xl tracking-tight text-white">open<span class="text-red-500">SALEM</span></span>
+                    <span class="hidden sm:inline-block text-[11px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/30">Mod &amp; OS</span>
+                </div>
+            </a>
+
+            <!-- Navigation Links -->
+            <nav class="flex items-center gap-2 sm:gap-6 text-sm font-medium text-gray-400">
+                <a href="#downloads" class="hover:text-white transition-colors px-2 py-1.5 rounded-lg">Downloads</a>
+                <a href="#install" class="hover:text-white transition-colors px-2 py-1.5 rounded-lg">Install Guide</a>
+                <a href="#community" class="hover:text-white transition-colors px-2 py-1.5 rounded-lg">Community</a>
+                <a href="https://discord.gg/GrEHtRUQrE" target="_blank" rel="noopener noreferrer"
+                   class="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#5865F2]/20 hover:bg-[#5865F2]/30 text-[#9aa8ec] border border-[#5865F2]/35 transition-all">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                    <span>Discord</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow relative z-10">
+
+        <!-- Hero Section -->
+        <section class="relative pt-14 pb-16 sm:pt-20 sm:pb-24 px-4 sm:px-6 overflow-hidden">
+            <div class="max-w-5xl mx-auto text-center">
+                <!-- Engine Badge -->
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#101318]/90 backdrop-blur-md border border-red-500/30 text-xs font-mono text-gray-200 mb-6 shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                    <span>SOURCE SDK 2013 GAME MOD &bull; BOOTABLE LINUX OS</span>
+                </div>
+
+                <!-- Hero Heading -->
+                <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-white mb-6 leading-[1.08] drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]">
+                    Welcome to <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-red-500 to-rose-700">openSALEM</span>
+                </h1>
+
+                <p class="max-w-2xl mx-auto text-base sm:text-lg text-gray-300 leading-relaxed mb-10 bg-[#0a0c0e]/65 backdrop-blur-sm px-4 py-3 rounded-2xl border border-white/5">
+                    An independent project by <span class="text-white font-semibold">JuanDavid9905</span> spanning both the <strong class="text-red-400">openSALEM Source Engine Mod</strong> for Windows (extracted via 7-Zip into <code class="text-red-400 bg-red-500/15 px-1.5 py-0.5 rounded text-sm">sourcemods</code>) and the standalone <strong class="text-emerald-400">openSALEM Linux Beta ISO</strong> operating system.
+                </p>
+
+                <!-- Primary Hero CTA Buttons -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <a href="https://tinyurl.com/opensalemgame" target="_blank" rel="noopener noreferrer"
+                       class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-7 py-4 rounded-xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold text-base shadow-lg shadow-red-600/30 transition-all transform hover:-translate-y-0.5">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>Download Game Mod (Windows)</span>
+                    </a>
+
+                    <a href="https://tinyurl.com/opensalemlinuxbeta" target="_blank" rel="noopener noreferrer"
+                       class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-[#101318]/90 backdrop-blur-md hover:bg-[#181d25] text-emerald-300 font-semibold text-base border border-emerald-500/35 hover:border-emerald-400/60 transition-all">
+                        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <circle cx="12" cy="12" r="2.5"></circle>
+                        </svg>
+                        <span>Download Linux Beta ISO</span>
+                    </a>
+
+                    <a href="#install"
+                       class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-[#101318]/90 backdrop-blur-md hover:bg-[#181d25] text-gray-200 font-semibold text-base border border-[#262b34] hover:border-red-500/50 transition-all">
+                        <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span>Setup Guide</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Game & OS Downloads Section -->
+        <section id="downloads" class="py-12 px-4 sm:px-6 border-t border-[#262b34]/80 bg-[#0a0c0e]/55 backdrop-blur-xs">
+            <div class="max-w-5xl mx-auto">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-2">
+                    <div>
+                        <span class="text-xs font-mono uppercase tracking-widest text-red-500 font-semibold">Official Releases</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Get openSALEM</h2>
+                    </div>
+                    <p class="text-sm text-gray-400">Choose between the Windows SourceMod or the Bootable Linux ISO</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Main Game / Windows SourceMod Card -->
+                    <div class="glow-card rounded-2xl bg-[#101318]/90 border border-[#262b34] p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden">
+                        <div class="absolute top-0 right-0 px-3 py-1 bg-red-500/15 border-b border-l border-red-500/30 rounded-bl-xl text-[11px] font-mono font-semibold text-red-400">
+                            WINDOWS SOURCEMOD
+                        </div>
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 mb-5">
+                                <!-- Windows / Desktop Icon -->
+                                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/>
+                                </svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">openSALEM Game Mod (Windows)</h3>
+                            <p class="text-sm text-gray-400 leading-relaxed mb-4">
+                                Requires <strong class="text-gray-200">Source SDK Base 2013 Singleplayer</strong> on Steam. Download the archive, extract it with <strong class="text-gray-200">7-Zip</strong>, and place the extracted mod folder inside your <code class="text-red-400 font-mono text-xs">sourcemods</code> directory.
+                            </p>
+                            <div class="p-3 rounded-xl bg-[#080a0c]/90 border border-[#262b34] mb-6 flex items-center justify-between gap-2">
+                                <span class="font-mono text-xs sm:text-sm text-red-400 truncate">tinyurl.com/opensalemgame</span>
+                                <button onclick="copyText('https://tinyurl.com/opensalemgame', 'Game mod link copied!')"
+                                        class="shrink-0 text-xs px-2.5 py-1.5 rounded-lg bg-[#181d25] hover:bg-[#232934] text-gray-300 border border-[#2e3540] transition-colors"
+                                        title="Copy URL">
+                                    Copy URL
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <a href="https://tinyurl.com/opensalemgame" target="_blank" rel="noopener noreferrer"
+                               class="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold text-sm transition-all shadow-md shadow-red-600/25">
+                                <span>Download Game — tinyurl.com/opensalemgame</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                            </a>
+                            <p class="text-[11px] text-center text-gray-500">
+                                Requires Steam &amp; Source SDK Base 2013 Singleplayer
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Linux Beta Bootable ISO Card -->
+                    <div class="glow-card rounded-2xl bg-[#101318]/90 border border-[#262b34] p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden">
+                        <div class="absolute top-0 right-0 px-3 py-1 bg-emerald-500/15 border-b border-l border-emerald-500/25 rounded-bl-xl text-[11px] font-mono font-semibold text-emerald-400">
+                            BOOTABLE LINUX ISO
+                        </div>
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mb-5">
+                                <!-- Disc / ISO Image Icon -->
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="9"></circle>
+                                    <circle cx="12" cy="12" r="2.5"></circle>
+                                </svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">openSALEM Linux Beta (Bootable ISO)</h3>
+                            <p class="text-sm text-gray-400 leading-relaxed mb-4">
+                                Standalone custom <strong class="text-gray-200">Linux operating system ISO image</strong> — <span class="text-emerald-400 font-semibold">NOT a SourceMod</span>. Flash it to a USB drive to boot on bare metal or load the <code class="text-emerald-300 font-mono text-xs">.iso</code> directly inside a Virtual Machine.
+                            </p>
+                            <div class="p-3 rounded-xl bg-[#080a0c]/90 border border-[#262b34] mb-6 flex items-center justify-between gap-2">
+                                <span class="font-mono text-xs sm:text-sm text-emerald-400 truncate">tinyurl.com/opensalemlinuxbeta</span>
+                                <button onclick="copyText('https://tinyurl.com/opensalemlinuxbeta', 'Linux Beta ISO link copied!')"
+                                        class="shrink-0 text-xs px-2.5 py-1.5 rounded-lg bg-[#181d25] hover:bg-[#232934] text-gray-300 border border-[#2e3540] transition-colors"
+                                        title="Copy URL">
+                                    Copy URL
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <a href="https://tinyurl.com/opensalemlinuxbeta" target="_blank" rel="noopener noreferrer"
+                               class="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-bold text-sm border border-emerald-500/40 transition-all">
+                                <span>Download ISO — tinyurl.com/opensalemlinuxbeta</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                            </a>
+                            <p class="text-[11px] text-center text-gray-500">
+                                Standalone OS Image &bull; Flash with Rufus / BalenaEtcher or boot in VM
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step-by-Step Installation & Setup Guide Section -->
+        <section id="install" class="py-14 px-4 sm:px-6 bg-[#0a0c0e]/75 backdrop-blur-sm border-t border-[#262b34]/80">
+            <div class="max-w-5xl mx-auto">
+                <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div>
+                        <span class="text-xs font-mono uppercase tracking-widest text-red-500 font-semibold">Setup Walkthrough</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Installation &amp; Boot Guides</h2>
+                        <p class="text-sm text-gray-400 mt-1">Select whether you are installing the Windows SourceMod or booting the openSALEM Linux ISO.</p>
+                    </div>
+
+                    <!-- Interactive OS / Mod Guide Toggle -->
+                    <div class="inline-flex p-1 rounded-xl bg-[#080a0c] border border-[#262b34] self-start">
+                        <button id="tab-windows" onclick="switchGuide('windows')"
+                                class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-red-600 text-white transition-all">
+                            Windows SourceMod Setup
+                        </button>
+                        <button id="tab-linux" onclick="switchGuide('linux')"
+                                class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-gray-400 hover:text-white transition-all">
+                            Linux Beta ISO Setup
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Windows 5-Step SourceMod Installation Container -->
+                <div id="guide-windows" class="space-y-4">
+                    <!-- Step 1 -->
+                    <div class="rounded-2xl bg-[#101318]/90 backdrop-blur-md border border-[#262b34] p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-start">
+                        <div class="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 font-mono font-bold flex items-center justify-center shrink-0">
+                            01
+                        </div>
+                        <div class="flex-grow">
+                            <h3 class="text-lg font-bold text-white mb-1">Install Source SDK Base 2013 Singleplayer</h3>
+                            <p class="text-sm text-gray-400 leading-relaxed">
+                                Open <strong class="text-gray-200">Steam</strong>, go to your Library, make sure <strong class="text-gray-200">Tools</strong> are visible in the filter dropdown, and install <span class="text-red-400 font-semibold">Source SDK Base 2013 Singleplayer</span>.
+                            </p>
+                            <div class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#080a0c] border border-[#262b34] text-xs text-gray-400">
+                                <span class="text-red-500 font-bold">Tip:</span>
+                                <span>If prompted or needed for compatibility, right-click it in Steam &rarr; <em>Properties &rarr; Betas</em> and select <code class="text-red-300">upcoming</code>.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="rounded-2xl bg-[#101318]/90 backdrop-blur-md border border-[#262b34] p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-start">
+                        <div class="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 font-mono font-bold flex items-center justify-center shrink-0">
+                            02
+                        </div>
+                        <div class="flex-grow">
+                            <h3 class="text-lg font-bold text-white mb-1">Download the openSALEM Mod Archive</h3>
+                            <p class="text-sm text-gray-400 leading-relaxed">
+                                Download the official game archive from <a href="https://tinyurl.com/opensalemgame" target="_blank" rel="noopener noreferrer" class="text-red-400 underline hover:text-red-300 font-medium">tinyurl.com/opensalemgame</a> and save the compressed file to your Downloads folder.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="rounded-2xl bg-[#101318]/90 backdrop-blur-md border border-[#262b34] p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-start">
+                        <div class="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 font-mono font-bold flex items-center justify-center shrink-0">
+                            03
+                        </div>
+                        <div class="flex-grow">
+                            <h3 class="text-lg font-bold text-white mb-1">Unzip / Extract with 7-Zip</h3>
+                            <p class="text-sm text-gray-400 leading-relaxed">
+                                Right-click the downloaded archive and extract it using <a href="https://www.7-zip.org/" target="_blank" rel="noopener noreferrer" class="text-red-400 underline hover:text-red-300 font-semibold">7-Zip</a> (<em>7-Zip &rarr; Extract Here</em> or <em>Extract to...</em>). Make sure you get the inner game folder containing <code class="text-gray-300 font-mono text-xs">gameinfo.txt</code>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Step 4 (With One-Click Copy Path) -->
+                    <div class="rounded-2xl bg-[#101318]/90 backdrop-blur-md border border-red-500/40 p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-start shadow-lg shadow-red-600/10">
+                        <div class="w-10 h-10 rounded-xl bg-red-600 text-white font-mono font-extrabold flex items-center justify-center shrink-0">
+                            04
+                        </div>
+                        <div class="flex-grow w-full overflow-hidden">
+                            <h3 class="text-lg font-bold text-white mb-1">Move the Game Folder into Steam <code class="text-red-400 font-mono">sourcemods</code></h3>
+                            <p class="text-sm text-gray-400 leading-relaxed mb-4">
+                                Copy or move the extracted <strong class="text-gray-200">openSALEM</strong> folder directly into your Steam <code class="text-red-400">sourcemods</code> directory:
+                            </p>
+
+                            <!-- Primary Steamapps Sourcemods Path Box -->
+                            <div class="space-y-2.5">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#080a0c] border border-[#2a303b]">
+                                    <div class="overflow-x-auto">
+                                        <span class="block text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-0.5">Standard Steam Directory</span>
+                                        <code id="sourcemods-path-1" class="font-mono text-xs sm:text-sm text-red-300 whitespace-nowrap">C:\Program Files (x86)\Steam\steamapps\sourcemods\</code>
+                                    </div>
+                                    <button onclick="copyText('C:\\Program Files (x86)\\Steam\\steamapps\\sourcemods\\', 'Copied sourcemods path to clipboard!')"
+                                            class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-xs transition-colors">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                        </svg>
+                                        <span>Copy Path</span>
+                                    </button>
+                                </div>
+
+                                <!-- Alternate Root Steam Sourcemods Path Note -->
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#080a0c]/75 border border-[#262b34]">
+                                    <div class="overflow-x-auto">
+                                        <span class="text-[11px] text-gray-500 mr-2">Legacy / Root Steam folder:</span>
+                                        <code class="font-mono text-xs text-gray-300 whitespace-nowrap">C:\Program Files (x86)\Steam\sourcemods\</code>
+                                    </div>
+                                    <button onclick="copyText('C:\\Program Files (x86)\\Steam\\sourcemods\\', 'Copied legacy sourcemods path!')"
+                                            class="shrink-0 text-xs px-3 py-1 rounded-lg bg-[#181d25] hover:bg-[#232934] text-gray-300 border border-[#2e3540] transition-colors self-start sm:self-auto">
+                                        Copy Alt Path
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 5 -->
+                    <div class="rounded-2xl bg-[#101318]/90 backdrop-blur-md border border-[#262b34] p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-start">
+                        <div class="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 font-mono font-bold flex items-center justify-center shrink-0">
+                            05
+                        </div>
+                        <div class="flex-grow">
+                            <h3 class="text-lg font-bold text-white mb-1">Restart Steam &amp; Launch openSALEM</h3>
+                            <p class="text-sm text-gray-400 leading-relaxed">
+                                Fully exit Steam (<em>Steam &rarr; Exit</em> in the top-left menu, not just closing the window) and reopen it. <strong class="text-white">openSALEM</strong> will now appear in your Steam Games Library ready to play!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Linux Beta Bootable ISO Setup Guide -->
+                <div id="guide-linux" class="hidden space-y-4">
+                    <!-- Notice Banner -->
+                    <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/35 p-4 sm:p-5 flex items-center gap-3 text-xs sm:text-sm text-emerald-200">
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 font-mono font-bold text-emerald-300 shrink-0">OS ISO</span>
+                        <span><strong>Note:</strong> The Linux Beta is a standalone bootable operating system ISO image — do <strong>not</strong> place it inside Steam's <code class="text-emerald-300 font-mono">sourcemods</code> folder.</span>
+                    </div>
+
+                    <!-- ISO Step 1 -->
+                    <div class="rounded-2xl bg-[#101318]/90 backdrop-blur-md border border-[#262b34] p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-start">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono font-bold flex items-center justify-center shrink-0">
+                            01
+                        </div>
+                        <div class="flex-grow">
+                            <h3 class="text-lg font-bold text-white mb-1">Download the openSALEM Linux ISO Image</h3>
+                            <p class="text-sm text-gray-400 leading-relaxed">
+                                Grab the official bootable <code class="text-emerald-300 font-mono text-xs">.iso</code> disk image from <a href="https://tinyurl.com/opensalemlinuxbeta" target="_blank" rel="noopener noreferrer" class="text-emerald-400 underline hover:text-emerald-300 font-medium">tinyurl.com/opensalemlinuxbeta</a>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- ISO Step 2 -->
+                    <div class="rounded-2xl bg-[#101318]/90 backdrop-blur-md border border-[#262b34] p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-start">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono font-bold flex items-center justify-center shrink-0">
+                            02
+                        </div>
+                        <div class="flex-grow">
+                            <h3 class="text-lg font-bold text-white mb-1">Flash to a USB Drive (or Load in a Virtual Machine)</h3>
+                            <p class="text-sm text-gray-400 leading-relaxed">
+                                Write the <code class="text-emerald-300 font-mono text-xs">.iso</code> onto an empty USB flash drive using <strong class="text-gray-200">Rufus</strong>, <strong class="text-gray-200">Ventoy</strong>, or <strong class="text-gray-200">BalenaEtcher</strong>. Alternatively, attach the ISO directly to a new virtual machine in <strong class="text-gray-200">VirtualBox</strong>, <strong class="text-gray-200">VMware</strong>, or <strong class="text-gray-200">QEMU</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- ISO Step 3 -->
+                    <div class="rounded-2xl bg-[#101318]/90 backdrop-blur-md border border-[#262b34] p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-start">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono font-bold flex items-center justify-center shrink-0">
+                            03
+                        </div>
+                        <div class="flex-grow">
+                            <h3 class="text-lg font-bold text-white mb-1">Boot via BIOS / UEFI Boot Menu</h3>
+                            <p class="text-sm text-gray-400 leading-relaxed">
+                                Restart your PC and open the firmware Boot Menu (commonly <code class="text-gray-200 font-mono text-xs">F12</code>, <code class="text-gray-200 font-mono text-xs">F11</code>, <code class="text-gray-200 font-mono text-xs">F8</code>, or <code class="text-gray-200 font-mono text-xs">Del</code> during startup) and select your USB drive. Disable <strong class="text-gray-200">Secure Boot</strong> in BIOS/UEFI if needed.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- ISO Step 4 -->
+                    <div class="rounded-2xl bg-[#101318]/90 backdrop-blur-md border border-emerald-500/35 p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-start">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500 text-[#080a0c] font-mono font-extrabold flex items-center justify-center shrink-0">
+                            04
+                        </div>
+                        <div class="flex-grow">
+                            <h3 class="text-lg font-bold text-white mb-1">Test Live Environment or Run System Installer</h3>
+                            <p class="text-sm text-gray-400 leading-relaxed">
+                                Explore the <strong class="text-white">openSALEM Linux Beta</strong> live desktop environment or launch the system installer to install it onto a drive. Share hardware compatibility reports and feedback on our <a href="https://discord.gg/GrEHtRUQrE" target="_blank" rel="noopener noreferrer" class="text-[#9aa8ec] underline">Discord server</a>!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Community & Official Links Section -->
+        <section id="community" class="py-14 px-4 sm:px-6 border-t border-[#262b34]/80 bg-[#0a0c0e]/55 backdrop-blur-xs">
+            <div class="max-w-5xl mx-auto">
+                <div class="text-center max-w-xl mx-auto mb-10">
+                    <span class="text-xs font-mono uppercase tracking-widest text-red-500 font-semibold">Connect &amp; Follow</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Official Channels</h2>
+                    <p class="text-sm text-gray-400 mt-2">Follow development updates, watch gameplay clips, inspect repositories, and chat with the community.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <!-- GitHub Profile Card -->
+                    <div class="glow-card group rounded-2xl bg-[#101318]/90 border border-[#262b34] p-6 flex flex-col justify-between">
+                        <a href="https://github.com/JuanDavid9905" target="_blank" rel="noopener noreferrer" class="block">
+                            <div class="flex items-center justify-between mb-5">
+                                <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white group-hover:bg-white/10 transition-colors">
+                                    <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                                        <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                                    </svg>
+                                </div>
+                                <svg class="w-5 h-5 text-gray-500 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10" />
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-white group-hover:text-red-400 transition-colors">GitHub — JuanDavid9905</h3>
+                            <p class="text-sm text-gray-400 mt-1.5 leading-relaxed">
+                                Explore source code, development history, and open-source projects by JuanDavid9905.
+                            </p>
+                        </a>
+                        <div class="mt-5 pt-4 border-t border-[#262b34] flex items-center justify-between gap-2">
+                            <a href="https://github.com/JuanDavid9905" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-gray-400 hover:text-white truncate">
+                                github.com/JuanDavid9905
+                            </a>
+                            <button onclick="copyText('https://github.com/JuanDavid9905', 'GitHub link copied!')"
+                                    class="shrink-0 text-[11px] px-2.5 py-1 rounded-md bg-[#181d25] hover:bg-[#232934] text-gray-300 border border-[#2e3540] transition-colors">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TikTok Profile Card -->
+                    <div class="glow-card group rounded-2xl bg-[#101318]/90 border border-[#262b34] p-6 flex flex-col justify-between">
+                        <a href="https://www.tiktok.com/@realopensalem" target="_blank" rel="noopener noreferrer" class="block">
+                            <div class="flex items-center justify-between mb-5">
+                                <div class="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-400 group-hover:bg-rose-500/20 transition-colors">
+                                    <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                                        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                                    </svg>
+                                </div>
+                                <svg class="w-5 h-5 text-gray-500 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10" />
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-white group-hover:text-red-400 transition-colors">TikTok — @realopensalem</h3>
+                            <p class="text-sm text-gray-400 mt-1.5 leading-relaxed">
+                                Watch short devlogs, map showcases, Source Engine physics clips, and release teasers.
+                            </p>
+                        </a>
+                        <div class="mt-5 pt-4 border-t border-[#262b34] flex items-center justify-between gap-2">
+                            <a href="https://www.tiktok.com/@realopensalem" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-gray-400 hover:text-white truncate">
+                                tiktok.com/@realopensalem
+                            </a>
+                            <button onclick="copyText('https://www.tiktok.com/@realopensalem', 'TikTok link copied!')"
+                                    class="shrink-0 text-[11px] px-2.5 py-1 rounded-md bg-[#181d25] hover:bg-[#232934] text-gray-300 border border-[#2e3540] transition-colors">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Discord Community Card -->
+                    <div class="glow-card group rounded-2xl bg-[#101318]/90 border border-[#262b34] p-6 flex flex-col justify-between">
+                        <a href="https://discord.gg/GrEHtRUQrE" target="_blank" rel="noopener noreferrer" class="block">
+                            <div class="flex items-center justify-between mb-5">
+                                <div class="w-12 h-12 rounded-xl bg-[#5865F2]/15 border border-[#5865F2]/30 flex items-center justify-center text-[#9aa8ec] group-hover:bg-[#5865F2]/25 transition-colors">
+                                    <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                                        <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                                    </svg>
+                                </div>
+                                <svg class="w-5 h-5 text-gray-500 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10" />
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-bold text-white group-hover:text-red-400 transition-colors">Join the Discord Community</h3>
+                            <p class="text-sm text-gray-400 mt-1.5 leading-relaxed">
+                                Get installation help, test beta builds, share feedback, and hang out with other players.
+                            </p>
+                        </a>
+                        <div class="mt-5 pt-4 border-t border-[#262b34] flex items-center justify-between gap-2">
+                            <a href="https://discord.gg/GrEHtRUQrE" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-gray-400 hover:text-white truncate">
+                                discord.gg/GrEHtRUQrE
+                            </a>
+                            <button onclick="copyText('https://discord.gg/GrEHtRUQrE', 'Discord invite copied!')"
+                                    class="shrink-0 text-[11px] px-2.5 py-1 rounded-md bg-[#181d25] hover:bg-[#232934] text-gray-300 border border-[#2e3540] transition-colors">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-[#262b34] bg-[#080a0c]/90 backdrop-blur-md py-8 px-4 sm:px-6">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-gray-300">open<span class="text-red-500">SALEM</span></span>
+                <span>&bull;</span>
+                <span>Created by <a href="https://github.com/JuanDavid9905" target="_blank" rel="noopener noreferrer" class="text-gray-300 hover:text-red-400 underline">JuanDavid9905</a></span>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-4">
+                <a href="https://tinyurl.com/opensalemgame" target="_blank" rel="noopener noreferrer" class="hover:text-gray-300 transition-colors">Game Mod (Windows)</a>
+                <a href="https://tinyurl.com/opensalemlinuxbeta" target="_blank" rel="noopener noreferrer" class="hover:text-gray-300 transition-colors">Linux Beta ISO</a>
+                <a href="https://github.com/JuanDavid9905" target="_blank" rel="noopener noreferrer" class="hover:text-gray-300 transition-colors">GitHub</a>
+                <a href="https://www.tiktok.com/@realopensalem" target="_blank" rel="noopener noreferrer" class="hover:text-gray-300 transition-colors">TikTok</a>
+                <a href="https://discord.gg/GrEHtRUQrE" target="_blank" rel="noopener noreferrer" class="hover:text-gray-300 transition-colors">Discord</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating Copy Feedback Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+    <script>
+        /**
+         * Initializes and runs the full-screen Green Matrix Digital Rain canvas animation
+         * using the characters of "openSALEM" streaming down each column.
+         */
+        (function initMatrixRain() {
+            const canvas = document.getElementById('matrix-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            const word = 'openSALEM';
+            const fontSize = 16;
+            let columns = 0;
+            let drops = [];
+            let charIndices = [];
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                columns = Math.floor(canvas.width / fontSize);
+                drops = Array.from({ length: columns }, () => Math.floor(Math.random() * -40));
+                charIndices = Array.from({ length: columns }, () => Math.floor(Math.random() * word.length));
+            }
+
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            let lastTime = 0;
+            const fpsInterval = 1000 / 26; // Smooth, atmospheric 26 FPS rain cadence
+
+            function draw(timestamp) {
+                requestAnimationFrame(draw);
+                if (timestamp - lastTime < fpsInterval) return;
+                lastTime = timestamp;
+
+                // Semi-transparent dark fill creates the fading phosphor trail
+                ctx.fillStyle = 'rgba(8, 10, 12, 0.085)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.font = `600 ${fontSize}px "JetBrains Mono", monospace`;
+
+                for (let i = 0; i < drops.length; i++) {
+                    // Cycle sequentially through "openSALEM" down each falling stream
+                    const charIndex = (Math.max(0, drops[i]) + charIndices[i]) % word.length;
+                    const text = word.charAt(charIndex);
+                    const x = i * fontSize;
+                    const y = drops[i] * fontSize;
+
+                    // Bright leading phosphor character vs rich Matrix green trail
+                    ctx.fillStyle = Math.random() > 0.88 ? '#bbf7d0' : '#00ff41';
+                    ctx.fillText(text, x, y);
+
+                    if (y > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                        charIndices[i] = Math.floor(Math.random() * word.length);
+                    }
+                    drops[i]++;
+                }
+            }
+
+            requestAnimationFrame(draw);
+        })();
+
+        /**
+         * Copies text to clipboard using document.execCommand('copy') for reliable
+         * cross-browser and iframe support, and displays a non-intrusive toast message.
+         */
+        function copyText(text, message) {
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                textarea.style.top = '0';
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                const successful = document.execCommand('copy');
+                document.body.removeChild(textarea);
+
+                if (successful) {
+                    showToast(message || 'Copied to clipboard!');
+                } else {
+                    showToast('Unable to copy automatically. Please select and copy manually.');
+                }
+            } catch (err) {
+                showToast('Copy failed. Please copy the path manually.');
+            }
+        }
+
+        /**
+         * Displays a sleek crimson-accented toast notification at the bottom right.
+         */
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast-enter flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#141820] border border-red-500/45 text-gray-100 text-xs sm:text-sm font-medium shadow-2xl';
+            toast.innerHTML = `
+                <svg class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>${msg}</span>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.2s ease';
+                setTimeout(() => toast.remove(), 220);
+            }, 2600);
+        }
+
+        /**
+         * Switches between the Windows 5-step installation guide and Linux Beta notes.
+         */
+        function switchGuide(os) {
+            const winGuide = document.getElementById('guide-windows');
+            const linuxGuide = document.getElementById('guide-linux');
+            const winTab = document.getElementById('tab-windows');
+            const linuxTab = document.getElementById('tab-linux');
+
+            if (os === 'windows') {
+                winGuide.classList.remove('hidden');
+                linuxGuide.classList.add('hidden');
+                winTab.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-red-600 text-white transition-all';
+                linuxTab.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-gray-400 hover:text-white transition-all';
+            } else {
+                winGuide.classList.add('hidden');
+                linuxGuide.classList.remove('hidden');
+                linuxTab.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 text-[#080a0c] transition-all';
+                winTab.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-gray-400 hover:text-white transition-all';
+            }
+        }
+    </script>
+</body>
+</html>
